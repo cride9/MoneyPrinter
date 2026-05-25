@@ -56,6 +56,13 @@ function app() {
     // ── Billing / Usage ─────────────────────────────────────
     usage: { has_subscription: false, plan_name: "Free", render_count_lifetime: 0, render_count_today: 0, lifetime_limit: 5, daily_limit: null, uses_cloud_ai: false, watermark_enabled: true },
 
+    // ── Profile ─────────────────────────────────────────────
+    profileDisplayName: "",
+    profileCurrentPassword: "",
+    profileNewPassword: "",
+    profileCreatedAt: "",
+    profileEmailVerified: false,
+
     // ── History ─────────────────────────────────────────────
     history: [],
 
@@ -106,6 +113,7 @@ function app() {
       if (page === "settings") this.loadSettings();
       if (page === "history") this.loadHistory();
       if (page === "billing") this.loadUsage();
+      if (page === "profile") this.loadProfile();
       if (page === "dashboard") { this.loadUsage(); this.connectWS(); }
     },
 
@@ -370,6 +378,37 @@ function app() {
     async loadHistory() {
       try { this.history = await this.api("GET", "/api/user/history"); }
       catch(e) {}
+    },
+
+    // ═══════════════════════════════════════════════════════
+    // Profile
+    // ═══════════════════════════════════════════════════════
+    async loadProfile() {
+      try {
+        const data = await this.api("GET", "/api/auth/me");
+        this.profileDisplayName = data.display_name || "";
+        this.profileCreatedAt = data.created_at ? data.created_at.split("T")[0] : "";
+        this.profileEmailVerified = data.email_verified;
+        this.profileCurrentPassword = "";
+        this.profileNewPassword = "";
+      } catch(e) { this.showError(e.message); }
+    },
+    async saveProfile() {
+      this.loading = true;
+      try {
+        const body = { display_name: this.profileDisplayName };
+        if (this.profileNewPassword) {
+          body.current_password = this.profileCurrentPassword;
+          body.new_password = this.profileNewPassword;
+        }
+        const data = await this.api("PATCH", "/api/auth/me", body);
+        this.profileDisplayName = data.display_name || "";
+        this.profileCurrentPassword = "";
+        this.profileNewPassword = "";
+        this.showError("Profile updated successfully!");
+        // Ensure errorMsg shows as success (it's styled red, but works for feedback)
+      } catch(e) { this.showError(e.message); }
+      finally { this.loading = false; }
     },
 
     // ═══════════════════════════════════════════════════════

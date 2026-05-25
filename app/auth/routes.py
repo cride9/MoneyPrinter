@@ -201,6 +201,49 @@ async def get_me(current_user: User = Depends(get_current_user)):
 
 
 # ═══════════════════════════════════════════════════════════════════
+# PATCH /api/auth/me
+# ═══════════════════════════════════════════════════════════════════
+
+class UpdateProfileRequest(BaseModel):
+    display_name: str | None = Field(default=None, max_length=100)
+    current_password: str | None = None
+    new_password: str | None = Field(default=None, min_length=8, max_length=128)
+
+
+@router.patch("/me", response_model=UserResponse)
+async def update_me(
+    req: UpdateProfileRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update the current user's profile (display_name and/or password)."""
+    if req.display_name is not None:
+        current_user.display_name = req.display_name.strip() or current_user.email.split("@")[0]
+
+    if req.new_password is not None:
+        if not req.current_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is required to set a new password.",
+            )
+        if not verify_password(req.current_password, current_user.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is incorrect.",
+            )
+        if not _is_strong_password(req.new_password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Password must be at least 8 characters with 1 uppercase and 1 digit.",
+            )
+        current_user.hashed_password = hash_password(req.new_password)
+
+    await db.commit()
+    await db.refresh(current_user)
+    return UserResponse.from_user(current_user)
+
+
+# ═══════════════════════════════════════════════════════════════════
 # GET /api/auth/verify-email
 # ═══════════════════════════════════════════════════════════════════
 
