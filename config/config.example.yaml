@@ -1,0 +1,188 @@
+# ─────────────────────────────────────────────────────────────
+# MoneyPrinter Configuration
+# Copy this file to config.yaml and fill in your values.
+# config.yaml is gitignored — it will never be committed.
+# ─────────────────────────────────────────────────────────────
+
+# OpenAI-compatible API (for story generation via DeepSeek, Ollama, etc.)
+ai:
+  base_url: "https://api.deepseek.com/v1"
+  api_key: "sk-your-api-key-here"       # <── REPLACE with your key
+  model: "deepseek-v4-flash"
+  max_tokens: 30000
+  temperature: 2.0
+
+# Story generation prompt template
+story:
+  prompt_template: |
+    Write a short, viral-worthy {genre} story in about {word_count} words.
+    Start with a strong hook that grabs attention immediately.
+    Make it engaging and emotional — something people would share.
+    Just write the story, no introductions or commentary.
+  default_genre: "scary"
+  default_word_count: 60
+
+# Edge TTS settings
+tts:
+  default_voice: "en-US-GuyNeural"
+  pitch: "+0Hz"
+  rate: "+30%"
+  # Silence trimming — removes gaps > 300ms between sentences for tighter pacing
+  trim_silence:
+    enabled: true
+    min_silence_ms: 300
+    threshold_db: -35
+
+# Video settings
+video:
+  parkour_source: "assets/minecraft_parkour.mp4"
+  output_dir: "output"
+  resolution_width: 1080
+  resolution_height: 1920
+  # Encoder: "libx264" (CPU) or "h264_nvenc" (NVIDIA GPU — requires NVENC-capable card)
+  encoder: "h264_nvenc"
+
+# Subtitle style
+subtitles:
+  # "brainrot" = instant pop, 1-2 words, scale bounce, no fade (TikTok/Shorts ADHD style)
+  # "karaoke"  = classic karaoke fade-in with word highlighting
+  style: "brainrot"
+  font_name: "Arial Black"
+  font_size: 140
+  active_color: "&H0000FFFF"
+  past_color: "&H00FFFFFF"
+  outline_color: "&H00000000"
+  outline_width: 5.5
+  shadow_depth: 2
+  fade_in_ms: 0
+  position_bottom_pct: 50
+  max_words_per_line: 2
+  # Brainrot pop animation: scale bounce duration in ms (0 = off)
+  pop_duration_ms: 60
+
+# ─────────────────────────────────────────────────────────────
+# Reddit Scraper — fetch stories from engaging subreddits
+# ─────────────────────────────────────────────────────────────
+reddit:
+  # OPTIONAL: Reddit Data API client_id for higher rate limits.
+  # Without it, the public API (old.reddit.com) is used — slower but works.
+  # To get one: https://www.reddit.com/prefs/apps → "installed app" type.
+  # You can also set the REDDIT_CLIENT_ID environment variable.
+  client_id: ""
+  subreddits:
+    - AmItheAsshole
+    - AITAH
+    - relationship_advice
+    - TrueOffMyChest
+    - tifu
+    - pettyrevenge
+    - prorevenge
+    - MaliciousCompliance
+  # Available sort modes: hot, top_day, top_week, rising
+  default_sort: "top_week"
+  default_limit: 25
+  # Delay between subreddit requests in seconds (rate limiting)
+  request_delay: 2.0
+  # User-Agent string (Reddit requires a descriptive one)
+  user_agent: "MoneyPrinter/2.0 (Reddit content pipeline for video generation)"
+
+# ─────────────────────────────────────────────────────────────
+# Filtering — quality thresholds for Reddit posts
+# ─────────────────────────────────────────────────────────────
+filtering:
+  min_upvotes: 100
+  min_comments: 10
+  min_body_length: 200
+  max_body_length: 8000
+  allow_nsfw: false
+
+# ─────────────────────────────────────────────────────────────
+# Virality Scoring — keyword-based heuristic engagement score
+# ─────────────────────────────────────────────────────────────
+virality:
+  keyword_weights:
+    betrayal: 15
+    cheating: 15
+    revenge: 12
+    money_conflict: 10
+    family_drama: 12
+    emotional_intensity: 10
+    shocking_reveal: 13
+    moral_dilemma: 13
+
+# ─────────────────────────────────────────────────────────────
+# Rewrite Engine — AI prompt for adapting Reddit posts to TTS
+# ─────────────────────────────────────────────────────────────
+rewrite:
+  max_tokens: 10000
+  temperature: 1.0
+  prompt_template: |
+    You are a viral content script writer for TikTok/YouTube Shorts.
+
+    Rewrite the following Reddit post into a narration script that will be read by a text-to-speech voice for a short-form video.
+
+    RULES:
+    - ALWAYS include the original title as the first line of your script — it's the hook
+    - Start with a strong hook that creates a curiosity gap (first 3 seconds are critical)
+    - Keep the core story, emotional conflict, and main payoff intact
+    - Shorten unnecessary details, side tangents, and repetitive parts
+    - Improve pacing for spoken narration — vary sentence length for rhythm
+    - Write as a continuous flowing monologue with MINIMAL paragraph breaks
+    - Use at most ONE blank line between sections — avoid large gaps
+    - Use natural spoken language — no Reddit-isms like "EDIT:", "TL;DR", "throwaway account"
+    - Increase emotional tension where possible without fabricating events
+    - End with the payoff/resolution clearly stated
+    - Target length: 150-300 words for ~60 second videos
+    - DO NOT add commentary, analysis, or "what do you think" questions
+    - Just write the story as it should be narrated in one tight, fast-paced block
+
+    REDDIT POST:
+    Title: {title}
+    Body:
+    {body}
+
+    REWRITTEN SCRIPT:
+
+# ─────────────────────────────────────────────────────────────
+# Text Normalizer — expand abbreviations for proper TTS speech
+# ─────────────────────────────────────────────────────────────
+text_normalizer:
+  replacements:
+    WTF: "What the Fuck"
+    WTFF: "What the actual Fuck"
+    BTW: "by the way"
+    IMO: "in my opinion"
+    IMHO: "in my honest opinion"
+    TBH: "to be honest"
+    AFAIK: "as far as I know"
+    FWIW: "for what it's worth"
+    TLDR: "too long, didn't read"
+    TDLR: "too long, didn't read"
+    OP: "original poster"
+    SO: "significant other"
+    MIL: "mother in law"
+    FIL: "father in law"
+    SIL: "sister in law"
+    BIL: "brother in law"
+    DIL: "daughter in law"
+    AITA: "Am I the Asshole"
+    WIBTA: "Would I be the Asshole"
+    YTA: "You are the Asshole"
+    NTA: "Not the Asshole"
+    ESH: "Everyone Sucks Here"
+    NAH: "No Assholes Here"
+    TIFU: "Today I messed up"
+    FML: "screw my life"
+    SMH: "shaking my head"
+    IDK: "I don't know"
+    IDC: "I don't care"
+    RN: "right now"
+    AF: "as fuck"
+    GF: "girlfriend"
+    BF: "boyfriend"
+    BFF: "best friend forever"
+    DM: "direct message"
+    PM: "private message"
+    AMA: "Ask Me Anything"
+    NSFW: "not safe for work"
+    NSFL: "not safe for life"

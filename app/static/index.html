@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MoneyPrinter — Viral Shorts Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+</head>
+<body x-data="app()" x-init="init()">
+
+  <!-- ── Error Toast ── -->
+  <div x-show="errorMsg" x-cloak class="error-toast">
+    <span class="toast-icon">◈</span>
+    <span class="toast-text" x-text="errorMsg"></span>
+    <button class="toast-close" @click="errorMsg=''">&times;</button>
+  </div>
+
+  <div class="app-wrap">
+
+    <!-- ════════════════ HEADER ════════════════ -->
+    <header class="site-header">
+      <span class="header-icon">🎬</span>
+      <h1>MONEY<span class="accent">PRINTER</span></h1>
+      <div class="header-rule"></div>
+      <p class="tagline">Viral Shorts Video Generator</p>
+    </header>
+
+    <!-- ════════════════ NAV ════════════════ -->
+    <nav x-show="isLoggedIn" x-cloak class="site-nav">
+      <button @click="navigate('dashboard')"
+              :class="page==='dashboard' ? 'nav-btn active' : 'nav-btn'"
+              class="nav-btn">▶ Dashboard</button>
+      <button @click="navigate('settings')"
+              :class="page==='settings' ? 'nav-btn active' : 'nav-btn'"
+              class="nav-btn">⚙ Settings</button>
+      <button @click="navigate('billing')"
+              :class="page==='billing' ? 'nav-btn active' : 'nav-btn'"
+              class="nav-btn">◈ Billing</button>
+      <button @click="navigate('history')"
+              :class="page==='history' ? 'nav-btn active' : 'nav-btn'"
+              class="nav-btn">▣ History</button>
+      <div class="user-menu-wrap" x-data="{ open: false }">
+        <button @click="open=!open" class="user-menu-btn">
+          ◎ <span x-text="userEmail"></span> ▾
+        </button>
+        <div x-show="open" @click.outside="open=false" x-cloak class="user-dropdown">
+          <button @click="open=false; navigate('profile')">Profile</button>
+          <button @click="open=false; doLogout()" class="logout-btn">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ════════════════ LOGIN ════════════════ -->
+    <div x-show="page==='login'" x-cloak>
+      <div class="auth-wrap">
+        <div class="card">
+          <div class="card-section-title">Sign In</div>
+          <form @submit.prevent="doLogin()">
+            <div class="mb-field">
+              <label class="field-lbl">Email</label>
+              <input type="email" x-model="loginEmail" required>
+            </div>
+            <div class="mb-field-lg">
+              <label class="field-lbl">Password</label>
+              <input type="password" x-model="loginPassword" required>
+            </div>
+            <button type="submit" :disabled="loading" class="btn btn-primary btn-full"
+                    x-text="loading ? 'Signing in...' : 'Sign In'"></button>
+          </form>
+          <div class="auth-links">
+            <a href="#" @click.prevent="navigate('register')">Create account</a>
+            <span class="auth-sep">·</span>
+            <a href="#" @click.prevent="navigate('forgot-password')">Forgot password?</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════ REGISTER ════════════════ -->
+    <div x-show="page==='register'" x-cloak>
+      <div class="auth-wrap">
+        <div class="card">
+          <div class="card-section-title">Create Account</div>
+          <form @submit.prevent="doRegister()">
+            <div class="mb-field">
+              <label class="field-lbl">Email</label>
+              <input type="email" x-model="regEmail" required>
+            </div>
+            <div class="mb-field-lg">
+              <label class="field-lbl">Password</label>
+              <input type="password" x-model="regPassword" required minlength="8">
+              <p class="field-hint">Min 8 chars · 1 uppercase · 1 digit</p>
+            </div>
+            <button type="submit" :disabled="loading" class="btn btn-primary btn-full"
+                    x-text="loading ? 'Creating...' : 'Create Account'"></button>
+          </form>
+          <div class="auth-links">
+            Already have an account?
+            <span class="auth-sep">·</span>
+            <a href="#" @click.prevent="navigate('login')">Sign in</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════ VERIFY EMAIL ════════════════ -->
+    <div x-show="page==='verify-email'" x-cloak>
+      <div class="auth-wrap">
+        <div class="card text-center">
+          <span class="verify-icon">◉</span>
+          <div class="card-section-title" style="justify-content:center;">Check Your Email</div>
+          <p class="text-dim mb-16" style="font-size:12px;">
+            We sent a verification link to
+            <strong x-text="userEmail || 'your email'" class="text-yellow"></strong>.
+            Click the link to activate your account.
+          </p>
+          <button @click="resendVerify()" :disabled="loading" class="btn btn-ghost"
+                  x-text="loading ? 'Sending...' : 'Resend verification email'"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════ FORGOT PASSWORD ════════════════ -->
+    <div x-show="page==='forgot-password'" x-cloak>
+      <div class="auth-wrap">
+        <div class="card">
+          <div class="card-section-title">Forgot Password</div>
+          <form @submit.prevent="doForgotPassword()">
+            <div class="mb-field-lg">
+              <label class="field-lbl">Email</label>
+              <input type="email" x-model="forgotEmail" required>
+            </div>
+            <button type="submit" :disabled="loading" class="btn btn-primary btn-full"
+                    x-text="loading ? 'Sending...' : 'Send Reset Link'"></button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════ RESET PASSWORD ════════════════ -->
+    <div x-show="page==='reset-password'" x-cloak>
+      <div class="auth-wrap">
+        <div class="card">
+          <div class="card-section-title">Reset Password</div>
+          <form @submit.prevent="doResetPassword()">
+            <div class="mb-field-lg">
+              <label class="field-lbl">New Password</label>
+              <input type="password" x-model="resetPassword" required minlength="8">
+            </div>
+            <button type="submit" :disabled="loading" class="btn btn-primary btn-full"
+                    x-text="loading ? 'Resetting...' : 'Reset Password'"></button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         DASHBOARD
+         ════════════════════════════════════════════════ -->
+    <div x-show="page==='dashboard'" x-cloak>
+
+      <!-- Quota / status bar -->
+      <div class="card card-sm mb-20">
+        <div class="quota-bar">
+          <div class="quota-stats">
+            <strong x-text="usage.render_count_lifetime"></strong>
+            <span class="quota-sep">/</span>
+            <strong x-text="usage.lifetime_limit || '∞'"></strong>
+            <span style="font-size:10px;color:var(--text-muted);margin-left:4px;">lifetime</span>
+            <span class="quota-sep" style="margin:0 10px;">|</span>
+            <strong x-text="usage.render_count_today"></strong>
+            <span class="quota-sep">/</span>
+            <strong x-text="usage.daily_limit || '∞'"></strong>
+            <span style="font-size:10px;color:var(--text-muted);margin-left:4px;">today</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge"
+                  :class="usage.uses_cloud_ai ? 'badge-cloud' : 'badge-local'"
+                  x-text="usage.uses_cloud_ai ? '▲ Cloud AI' : '▼ Local AI'"></span>
+            <span x-show="usage.watermark_enabled" class="badge badge-wm">◈ Watermark</span>
+            <span x-show="!usage.has_subscription"
+                  class="badge badge-up"
+                  @click="navigate('billing')">★ Upgrade</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Content Source Card ── -->
+      <div class="card mb-20">
+
+        <!-- Tab bar -->
+        <div class="tab-bar">
+          <button @click="activeTab='reddit'"
+                  :class="activeTab==='reddit' ? 'tab-btn tab-active' : 'tab-btn'"
+                  class="tab-btn">◈ Reddit Stories</button>
+          <button @click="activeTab='ai'"
+                  :class="activeTab==='ai' ? 'tab-btn tab-active' : 'tab-btn'"
+                  class="tab-btn">◎ AI Generate</button>
+          <button @click="activeTab='manual'"
+                  :class="activeTab==='manual' ? 'tab-btn tab-active' : 'tab-btn'"
+                  class="tab-btn">▣ Manual</button>
+        </div>
+
+        <!-- ── Reddit Tab ── -->
+        <div x-show="activeTab==='reddit'">
+          <div class="r-controls-row">
+
+            <!-- Subreddit checkboxes -->
+            <div style="flex:1;min-width:200px;">
+              <div class="field-lbl" style="margin-bottom:8px;">Subreddits</div>
+              <div class="sub-grid">
+                <template x-for="sr in subredditList">
+                  <label class="sub-lbl">
+                    <input type="checkbox" :value="sr" x-model="selectedSubreddits">
+                    <span>r/<span x-text="sr"></span></span>
+                  </label>
+                </template>
+              </div>
+            </div>
+
+            <!-- Sort -->
+            <div style="min-width:140px;">
+              <label class="field-lbl">Sort</label>
+              <select x-model="redditSort">
+                <option value="top_week">Top — Week</option>
+                <option value="top_day">Top — Today</option>
+                <option value="hot">Hot</option>
+                <option value="rising">Rising</option>
+              </select>
+            </div>
+
+            <!-- Limit -->
+            <div style="min-width:80px;">
+              <label class="field-lbl">Posts / Sub</label>
+              <input type="number" x-model="redditLimit" min="5" max="50">
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="r-actions-row">
+            <button @click="scrapeReddit()" :disabled="loading" class="btn btn-primary"
+                    x-text="loading ? 'Fetching...' : '▶ Fetch Stories'"></button>
+            <button @click="autoRenderBest()" :disabled="scrapedPosts.length === 0" class="btn btn-amber">
+              ⚡ Auto-Render Best
+            </button>
+          </div>
+
+          <!-- Scrape status message -->
+          <div x-show="scrapeMsg" x-text="scrapeMsg" :class="scrapeMsgClass"
+               class="scrape-msg-wrap p-3 rounded-lg mb-4 border"></div>
+
+          <!-- Story list -->
+          <div class="story-list">
+            <template x-for="(post, i) in scrapedPosts" :key="i">
+              <div @click="selectStory(i)" class="story-card"
+                   :class="selectedStoryIdx === i ? 'selected' : ''">
+                <div class="story-meta-row">
+                  <span class="v-badge"
+                        :class="post.virality_score >= 70 ? 'v-high' : post.virality_score >= 40 ? 'v-mid' : 'v-low'"
+                        x-text="post.virality_score"></span>
+                  <span class="story-sub" x-text="'r/' + post.subreddit"></span>
+                  <span class="story-stats" x-text="fmtNum(post.upvotes) + ' ↑ · ' + post.comment_count + ' ◈'"></span>
+                </div>
+                <div class="story-title" x-text="post.title"></div>
+                <div class="story-prev" x-text="post.body.substring(0, 200)"></div>
+                <div>
+                  <button @click.stop="renderStory(i)" class="btn btn-primary btn-sm">
+                    ▶ Render This
+                  </button>
+                </div>
+              </div>
+            </template>
+            <div x-show="scrapedPosts.length === 0" class="story-empty">
+              Click "Fetch Stories" to discover viral Reddit content.
+            </div>
+          </div>
+        </div>
+
+        <!-- ── AI Tab ── -->
+        <div x-show="activeTab==='ai'">
+          <div class="flex gap-16 flex-wrap mb-16">
+            <div style="min-width:160px;">
+              <label class="field-lbl">Genre</label>
+              <select x-model="aiGenre">
+                <option value="scary">Scary / Horror</option>
+                <option value="motivational">Motivational</option>
+                <option value="funny">Funny</option>
+                <option value="sad">Sad / Emotional</option>
+                <option value="creepy">Creepypasta</option>
+                <option value="AITA">AITA Style</option>
+              </select>
+            </div>
+            <div style="min-width:100px;">
+              <label class="field-lbl">Word Count</label>
+              <input type="number" x-model="aiWordCount" min="20" max="300">
+            </div>
+          </div>
+          <button @click="generateStory()" :disabled="loading" class="btn btn-ghost mb-16"
+                  x-text="loading ? 'Generating...' : '◎ Generate Story'"></button>
+          <textarea x-model="textInput" rows="7"
+                    placeholder="Generated script will appear here — or paste your own..."></textarea>
+        </div>
+
+        <!-- ── Manual Tab ── -->
+        <div x-show="activeTab==='manual'">
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:12px;letter-spacing:0.5px;">
+            Paste or type your script below.
+          </p>
+          <textarea x-model="textInput" rows="7"
+                    placeholder="Type or paste your script here..."></textarea>
+        </div>
+      </div>
+
+      <!-- ── Voice Selection ── -->
+      <div class="card card-sm mb-20">
+        <div class="field-lbl" style="margin-bottom:10px;">Voice</div>
+        <select x-model="selectedVoice">
+          <template x-for="v in voices">
+            <option :value="v.name" x-text="v.friendly_name + ' (' + v.gender + ')'"></option>
+          </template>
+        </select>
+      </div>
+
+      <!-- ── Render Button ── -->
+      <button @click="startRender()" :disabled="loading" class="btn-render mb-20"
+              x-text="loading ? '⏳  RENDERING...' : '⚡  RENDER VIDEO'"></button>
+
+      <!-- ── Progress Bar ── -->
+      <div class="progress-track">
+        <div class="progress-fill" :style="'width:' + (progress * 100) + '%'"></div>
+      </div>
+
+      <!-- ── Download box ── -->
+      <div x-show="downloadUrl" class="download-box">
+        <div>
+          <div class="dl-filename" x-text="'▣ ' + downloadFilename"></div>
+          <div class="dl-dur" x-text="'Duration: ' + downloadDuration + 's'"></div>
+        </div>
+        <a :href="downloadUrl" download class="btn-dl">⬇ Download</a>
+      </div>
+
+      <!-- ── Log Console ── -->
+      <div class="card">
+        <div class="log-hdr">
+          <span class="log-lbl">Render Log</span>
+          <div class="log-status">
+            <span class="s-dot" :class="statusClass()"></span>
+            <span x-text="statusLabel"></span>
+          </div>
+        </div>
+        <div class="log-console">
+          <template x-for="entry in logs">
+            <div class="log-entry" :class="'text-' + entry.levelColor">
+              <span class="log-ts" x-text="entry.time"></span>
+              <span class="log-text" x-text="entry.msg"></span>
+            </div>
+          </template>
+          <div x-show="logs.length === 0" class="log-empty">Waiting for render...</div>
+        </div>
+      </div>
+
+    </div><!-- /dashboard -->
+
+    <!-- ════════════════════════════════════════════════
+         SETTINGS
+         ════════════════════════════════════════════════ -->
+    <div x-show="page==='settings'" x-cloak>
+      <div class="card">
+        <div class="card-section-title">Settings</div>
+        <p style="font-size:11px;color:var(--text-muted);margin-bottom:22px;letter-spacing:0.5px;">
+          Settings are saved per user.
+          <span x-show="!usage.has_subscription" class="text-yellow">⚑ Pro unlocks all sections.</span>
+        </p>
+
+        <form @submit.prevent="saveSettings()">
+
+          <!-- AI Provider -->
+          <div class="settings-block" :class="usage.has_subscription ? '' : 'locked'">
+            <div class="settings-block-title">
+              ◎ AI Provider
+              <span x-show="!usage.has_subscription" class="pro-badge">Pro</span>
+            </div>
+            <div class="settings-grid-2">
+              <div>
+                <label class="field-lbl">Base URL</label>
+                <input x-model="settings.ai.base_url" :disabled="!usage.has_subscription">
+              </div>
+              <div>
+                <label class="field-lbl">API Key</label>
+                <input type="password" x-model="settings.ai.api_key" :disabled="!usage.has_subscription">
+              </div>
+              <div>
+                <label class="field-lbl">Model</label>
+                <input x-model="settings.ai.model" :disabled="!usage.has_subscription">
+              </div>
+              <div>
+                <label class="field-lbl">Temperature</label>
+                <input type="number" step="0.1" x-model="settings.ai.temperature" :disabled="!usage.has_subscription">
+              </div>
+            </div>
+          </div>
+
+          <!-- TTS -->
+          <div class="settings-block">
+            <div class="settings-block-title">▶ TTS Voice</div>
+            <div class="settings-grid-2">
+              <div>
+                <label class="field-lbl">Default Voice</label>
+                <select x-model="settings.tts.default_voice">
+                  <template x-for="v in voices">
+                    <option :value="v.name" x-text="v.friendly_name"></option>
+                  </template>
+                </select>
+              </div>
+              <div>
+                <label class="field-lbl">Pitch</label>
+                <input x-model="settings.tts.pitch">
+              </div>
+              <div>
+                <label class="field-lbl">Rate</label>
+                <input x-model="settings.tts.rate">
+              </div>
+            </div>
+          </div>
+
+          <!-- Video -->
+          <div class="settings-block">
+            <div class="settings-block-title">▣ Video Output</div>
+            <div class="settings-grid-2">
+              <div>
+                <label class="field-lbl">Width</label>
+                <input type="number" x-model="settings.video.resolution_width">
+              </div>
+              <div>
+                <label class="field-lbl">Height</label>
+                <input type="number" x-model="settings.video.resolution_height">
+              </div>
+              <div>
+                <label class="field-lbl">Encoder</label>
+                <select x-model="settings.video.encoder">
+                  <option value="libx264">libx264 (CPU)</option>
+                  <option value="h264_nvenc">h264_nvenc (GPU)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtitles -->
+          <div class="settings-block" style="margin-bottom:22px;">
+            <div class="settings-block-title">◈ Subtitles</div>
+            <div class="settings-grid-2">
+              <div>
+                <label class="field-lbl">Style</label>
+                <select x-model="settings.subtitles.style">
+                  <option value="brainrot">Brainrot (TikTok)</option>
+                  <option value="karaoke">Karaoke</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-lbl">Font</label>
+                <input x-model="settings.subtitles.font_name">
+              </div>
+              <div>
+                <label class="field-lbl">Font Size</label>
+                <input type="number" x-model="settings.subtitles.font_size">
+              </div>
+              <div>
+                <label class="field-lbl">Words / Line</label>
+                <input type="number" x-model="settings.subtitles.max_words_per_line">
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-10">
+            <button type="submit" :disabled="loading" class="btn btn-primary"
+                    x-text="loading ? 'Saving...' : '▣ Save Settings'"></button>
+            <button type="button" @click="resetSettings()" :disabled="loading" class="btn btn-ghost"
+                    x-text="loading ? 'Resetting...' : '↺ Reset Defaults'"></button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         BILLING
+         ════════════════════════════════════════════════ -->
+    <div x-show="page==='billing'" x-cloak>
+      <div class="card">
+        <div class="card-section-title">Billing</div>
+
+        <div class="plan-grid">
+          <!-- Free -->
+          <div class="plan-card" :class="!usage.has_subscription ? 'plan-free' : ''">
+            <div class="plan-name">Free</div>
+            <div class="plan-price">5 <span>lifetime</span></div>
+            <div class="plan-feat">Local AI ($0 cost)</div>
+            <div class="plan-feat">Watermark applied</div>
+            <div class="plan-feat">60s max duration</div>
+            <div class="plan-feat">Default voice only</div>
+            <div x-show="!usage.has_subscription" class="plan-current">✓ Current Plan</div>
+          </div>
+
+          <!-- Pro -->
+          <div class="plan-card" :class="usage.has_subscription ? 'plan-pro' : ''">
+            <div class="plan-name">Pro</div>
+            <div class="plan-price">$29 <span>/mo</span></div>
+            <div class="plan-feat">Cloud AI</div>
+            <div class="plan-feat">15 renders / day</div>
+            <div class="plan-feat">120s max duration</div>
+            <div class="plan-feat">No watermark</div>
+            <div class="plan-feat">All voices + full settings</div>
+            <div x-show="usage.has_subscription" class="plan-active">✓ Current Plan</div>
+          </div>
+        </div>
+
+        <button x-show="!usage.has_subscription"
+                @click="createCheckout()" :disabled="loading"
+                class="btn btn-primary btn-full"
+                style="padding:16px 32px;font-size:13px;letter-spacing:2px;"
+                x-text="loading ? 'Redirecting...' : '★  Upgrade to Pro — $29/mo'"></button>
+
+        <button x-show="usage.has_subscription"
+                @click="createPortal()" :disabled="loading"
+                class="btn btn-ghost btn-full mt-12"
+                x-text="loading ? 'Loading...' : '⚙ Manage Subscription'"></button>
+
+        <div x-show="usage.has_subscription" class="billing-meta mt-16">
+          Status: <span x-text="usage.status"></span>
+          &nbsp;·&nbsp;
+          Renews: <span style="color:var(--text-dim);" x-text="usage.current_period_end || 'N/A'"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         HISTORY
+         ════════════════════════════════════════════════ -->
+    <div x-show="page==='history'" x-cloak>
+      <div class="card">
+        <div class="card-section-title">Render History</div>
+
+        <div x-show="history.length === 0" class="story-empty">
+          No renders yet. Go make some videos!
+        </div>
+
+        <template x-for="vid in history">
+          <div class="hist-row">
+            <div>
+              <div class="hist-fn" x-text="vid.output_filename"></div>
+              <div class="hist-meta"
+                   x-text="vid.source_type + ' · ' + vid.ai_backend_used + ' · ' + vid.duration_seconds + 's · ' + vid.created_at">
+              </div>
+            </div>
+            <a :href="'/api/download/' + vid.output_filename" download class="btn-dl">⬇</a>
+          </div>
+        </template>
+      </div>
+    </div>
+
+  </div><!-- /app-wrap -->
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

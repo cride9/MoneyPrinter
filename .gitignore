@@ -1,0 +1,54 @@
+# ── Secrets & Configuration ──────────────────────────
+# NEVER commit these — they contain API keys, passwords, tokens
+.env
+config.yaml
+
+# ── Database ─────────────────────────────────────────
+# SQLite files (production uses PostgreSQL, but dev uses SQLite)
+*.db
+*.db-shm
+*.db-wal
+
+# ── Output / Generated Media ────────────────────────
+# Rendered videos, audio, subtitles — large binaries
+output/
+assets/
+
+# ── Python ──────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+
+# ── IDE & Editor ────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Testing & Scratch ───────────────────────────────
+_test_*.py
+*.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Docker ──────────────────────────────────────────
+# Docker volumes (keep compose file, ignore data)
+pgdata/
+
+# ── Logs ────────────────────────────────────────────
+*.log
