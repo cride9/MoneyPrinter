@@ -1,7 +1,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-3.0.0-blue?style=for-the-badge" alt="Version 3.0.0">
   <img src="https://img.shields.io/badge/python-3.11+-green?style=for-the-badge&logo=python" alt="Python 3.11+">
-  <img src="https://img.shields.io/badge/license-MIT-yellow?style=for-the-badge" alt="License MIT">
+  <img src="https://img.shields.io/badge/license-Source%20Available-yellow?style=for-the-badge" alt="License: Source Available">
 </p>
 
 <h1 align="center">💰 MoneyPrinter</h1>
@@ -165,4 +165,10 @@ Starts 3 containers: **app** (FastAPI), **PostgreSQL** (production DB), **Ollama
 
 ## 📄 License
 
-MIT — do whatever you want, just don't blame me if your TikTok gets banned.
+This project is **source available** under the terms in [`LICENSE`](LICENSE):
+
+- ✅ **Personal, educational, and non-commercial use** — freely allowed
+- ❌ **Commercial use, selling, sublicensing, or hosting as a paid service** — prohibited without explicit written permission
+- ⚠️ **Provided "AS IS"** — no warranty of any kind
+
+See [`LICENSE`](LICENSE) for the full text. © 2026 Cride
